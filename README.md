@@ -1,7 +1,6 @@
 # vdrv
 
 [![Go Reference](https://pkg.go.dev/badge/github.com/randstev/vdrv/vdrv.svg)](https://pkg.go.dev/github.com/randstev/vdrv/vdrv)
-[![Tests](https://github.com/randstev/vdrv/actions/workflows/test.yml/badge.svg)](https://github.com/randstev/vdrv/actions/workflows/test.yml)
 
 An encrypted file system in a single image file, as a pure Go library. Your application reads and writes files through an API like package `os`; on disk there is one file that is unreadable without a key.
 
@@ -34,12 +33,18 @@ v, err := vdrv.OpenOrCreate("data.img", 1<<30, vdrv.Password("a long passphrase"
 if err != nil {
 	return err
 }
-defer v.Close()
+defer v.Close() // for early returns; the last Close is checked below
 
 if err := v.Put("notes/today.txt", []byte("hello")); err != nil { // creates the directory too
 	return err
 }
 data, err := v.ReadFile("notes/today.txt")
+if err != nil {
+	return err
+}
+fmt.Println(string(data))
+
+return v.Close() // an error here means that something was not saved
 ```
 
 Several changes as a single unit:
