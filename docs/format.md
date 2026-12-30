@@ -1,6 +1,6 @@
 # VDRV image format, version 1
 
-Status: draft. Until the first release the format may change without preserving compatibility.
+Status: fixed. Every later version of the library must open version 1 images. Changes to the format require a new version or feature flags.
 
 vdrv is a Go library without cgo. It keeps an encrypted file system in a single image file and gives applications access to it through an ordinary file API. The first version cannot be mounted into the OS, but the format does not prevent it: FUSE and WinFsp work at the level of file operations.
 

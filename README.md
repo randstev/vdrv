@@ -4,7 +4,7 @@
 
 An encrypted file system in a single image file, as a pure Go library. Your application reads and writes files through an API like package `os`; on disk there is one file that is unreadable without a key.
 
-> **Status: experimental.** The image format may still change, and the cryptography has not been independently audited. Keep backups.
+> **Status: experimental.** The image format is fixed: later versions will open the images made now. The Go API may still change, and the cryptography has not been independently audited. Keep backups.
 
 ## Features
 
@@ -21,7 +21,7 @@ An encrypted file system in a single image file, as a pure Go library. Your appl
 go get github.com/randstev/vdrv/vdrv
 ```
 
-Requires Go 1.25.5 or newer.
+Requires Go 1.26 or newer.
 
 ## Example
 
