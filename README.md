@@ -1,43 +1,98 @@
 # vdrv
 
-An encrypted file system in a single image file. A pure Go library: no cgo and no mounting into the OS.
+[![Go Reference](https://pkg.go.dev/badge/github.com/randstev/vdrv/vdrv.svg)](https://pkg.go.dev/github.com/randstev/vdrv/vdrv)
+[![Tests](https://github.com/randstev/vdrv/actions/workflows/test.yml/badge.svg)](https://github.com/randstev/vdrv/actions/workflows/test.yml)
+
+An encrypted file system in a single image file, as a pure Go library. Your application reads and writes files through an API like package `os`; on disk there is one file that is unreadable without a key.
+
+> **Status: experimental.** The image format may still change, and the cryptography has not been independently audited. Keep backups.
+
+## Features
+
+- **Everything is encrypted:** contents, names, sizes and the directory structure, with XChaCha20-Poly1305. Changed or swapped blocks are detected on read.
+- **Crash-safe:** after a crash the image is in its last committed state.
+- **Transactions:** change several files in one atomic step.
+- **Up to eight keys:** passwords (Argon2id), optionally with key files, raw keys and recovery keys. Changing a password does not re-encrypt the data.
+- **Standard interfaces:** an image is an `io/fs` file system.
+- **Portable:** no cgo, no mounting, no administrator rights.
+
+## Install
+
+```
+go get github.com/randstev/vdrv/vdrv
+```
+
+Requires Go 1.25.5 or newer.
+
+## Example
 
 ```go
 import "github.com/randstev/vdrv/vdrv"
 
-v, err := vdrv.OpenOrCreate("data.img", 1<<30, vdrv.Password("password"), nil)
+// Opens the image, or creates one of 1 GiB.
+v, err := vdrv.OpenOrCreate("data.img", 1<<30, vdrv.Password("a long passphrase"), nil)
 if err != nil {
 	return err
 }
 defer v.Close()
 
-err = v.Put("notes/today.txt", []byte("hello")) // creates the directory too
+if err := v.Put("notes/today.txt", []byte("hello")); err != nil { // creates the directory too
+	return err
+}
 data, err := v.ReadFile("notes/today.txt")
-err = v.PutJSON("settings.json", settings)
-err = v.Append("log.txt", []byte("started\n"))
-err = v.Import("/home/user/photos", "photos") // a file or directory of the host
-err = v.Export("photos", "/tmp/photos")       // no longer encrypted there
+```
 
-// Several changes as a single unit:
+Several changes as a single unit:
+
+```go
 err = v.Update(func(tx *vdrv.Tx) error {
 	if err := tx.Put("balance/alice", []byte("90")); err != nil {
-		return err
+		return err // nothing is saved
 	}
 	return tx.Put("balance/bob", []byte("110"))
 })
 ```
 
-- The methods mirror package `os`; for reading, the image implements `io/fs`.
-- XChaCha20-Poly1305 for data and metadata, Argon2id for passwords.
-- Changing a password does not re-encrypt the data. An image can have up to eight keys.
-- If a password has leaked and the image may have been copied, move the files to a new image with `CopyTo`: it gets a new master key.
+A recovery key in case the password is lost:
+
+```go
+key, text := vdrv.GenerateRecoveryKey()
+_, err = v.AddKey(key) // then show text to the user, who keeps it in a safe place
+```
+
+Files and directories of the host:
+
+```go
+err = v.Import("/home/user/photos", "photos")
+err = v.Export("photos", "/tmp/photos") // no longer encrypted there
+```
+
+More in the [package documentation](https://pkg.go.dev/github.com/randstev/vdrv/vdrv).
+
+## What it does not protect against
+
+- **Weak passwords.** Anyone with a copy of the image can guess without limit.
+- **Rollback.** Replacing the image with an older copy goes unnoticed unless the application keeps `Generation` elsewhere and passes `MinGeneration`.
+- **Being recognized.** It is visible that the file is a vdrv image, as are its size and the number of keys. There are no hidden volumes.
+- **A compromised computer.** Malicious code can read keys from memory.
+
+If a password has leaked and the image may have been copied, changing the password is not enough: move the files to a new image with `CopyTo`, which gets a new master key.
+
+The [threat matrix](docs/threats.md) lists the known threats, the status of each and the tests for it. To report a vulnerability, see [SECURITY.md](SECURITY.md).
+
+## Good to know
+
+- The image size is set at creation, and only one process can open an image for writing.
+- By default, data is saved once a file has been closed without an error. Always check the error from `Close`: it may be the only sign that data was not saved.
+- `WriteFile`, `Put` and `Replace` replace the content of a file atomically.
+- Copy an open image only with `Backup`. A plain copy, including one made by cloud sync, will be damaged.
+- Metadata is stored in two copies and repairs itself. File data is stored once: damage is detected but cannot be repaired.
 - For images from someone else, set `Options.MaxSize`.
-- After a crash the image is in its last committed state.
-- Metadata is stored in two copies and repairs itself. File data is stored in one copy.
-- `WriteFile` and `Replace` replace the content of a file atomically.
-- Copy an open image only with `Backup`: a plain copy of the file will be damaged.
-- By default, data is saved once a file has been closed without an error, so always check the error from `Close`.
 
-The image size is set at creation. Only one process can open an image for writing.
+## How it is tested
 
-Format and limitations: [docs/format.md](docs/format.md). Threats and how they are tested: [docs/threats.md](docs/threats.md). The format is not frozen yet, and the cryptography has not been independently audited.
+Simulated power failures, killed processes, fuzzing, and virtual machines that lose power on ext4, XFS, btrfs and FAT32. A separate reader in Python, written only from the [format description](docs/format.md), checks that the document matches the code.
+
+## License
+
+[MIT](LICENSE)
