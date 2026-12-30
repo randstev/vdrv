@@ -17,7 +17,7 @@ import (
 
 	"golang.org/x/sys/unix"
 
-	"vdrv/vdrv"
+	"github.com/randstev/vdrv/vdrv"
 )
 
 type extent struct{ log, phys, size uint64 }

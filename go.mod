@@ -1,4 +1,4 @@
-module vdrv
+module github.com/randstev/vdrv
 
 go 1.25.5
 

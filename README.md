@@ -3,7 +3,7 @@
 An encrypted file system in a single image file. A pure Go library: no cgo and no mounting into the OS.
 
 ```go
-import "vdrv/vdrv"
+import "github.com/randstev/vdrv/vdrv"
 
 v, err := vdrv.OpenOrCreate("data.img", 1<<30, vdrv.Password("password"), nil)
 if err != nil {

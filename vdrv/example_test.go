@@ -8,7 +8,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"vdrv/vdrv"
+	"github.com/randstev/vdrv/vdrv"
 )
 
 // fast makes the examples run quickly. Do not weaken the parameters in a program.

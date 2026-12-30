@@ -18,7 +18,7 @@ import (
 
 	"golang.org/x/sys/unix"
 
-	"vdrv/vdrv"
+	"github.com/randstev/vdrv/vdrv"
 )
 
 const (
